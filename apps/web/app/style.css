@@ -4,18 +4,19 @@ html{scroll-behavior:smooth}.site{background:#fff;color:#141b2b}.site-header{pos
 @media(max-width:1100px){.site-header nav{gap:10px}.site-header nav a{font-size:12px}.brand{min-width:190px}.brand strong{font-size:19px}.modules-grid{grid-template-columns:repeat(4,1fr)}.chat-bubble{right:0}.hero-new{grid-template-columns:1fr 1fr}.hero-visual{height:370px}.preview-window{width:85%}}@media(max-width:760px){.site-header{flex-wrap:wrap}.mobile-menu{display:block;margin-left:auto;background:white;border:1px solid #ddd;padding:9px 13px;border-radius:10px}.site-header nav{display:none;order:3;width:100%;flex-direction:column;align-items:flex-start;padding:10px}.site-header nav.open{display:flex}.desktop-cta{display:none}.hero-new{grid-template-columns:1fr;padding:40px 5%}.hero-visual{height:330px}.hero-new h1{font-size:36px}.feature-grid{grid-template-columns:repeat(2,1fr)}.modules-grid{grid-template-columns:repeat(3,1fr)}.benefits-section{grid-template-columns:1fr}.price-grid{grid-template-columns:repeat(2,1fr)}.steps-grid,.solutions-grid{grid-template-columns:repeat(2,1fr)}.final-cta,.footer{flex-direction:column;align-items:flex-start}.section{padding:45px 5%}}@media(max-width:430px){.brand img{width:50px;height:48px}.brand strong{font-size:18px}.hero-checks{grid-template-columns:1fr}.feature-grid,.price-grid{grid-template-columns:1fr}.modules-grid{grid-template-columns:repeat(2,1fr)}.chat-bubble{width:140px;right:0}.preview-window{width:90%}.preview-kpis b{font-size:16px}.hero-visual{height:310px}.solutions-grid,.steps-grid{grid-template-columns:1fr 1fr}.final-cta h2{font-size:25px}}
 .module-status{display:block;color:#64748b;font-size:11px;margin-top:5px}.auth-screen{min-height:100vh;display:grid;place-items:center;background:linear-gradient(120deg,#fff,#ffedd5)}.auth-card{width:min(100%,460px);background:white;padding:32px;border-radius:22px;border:1px solid #f3dfd1;box-shadow:0 12px 40px #f9731620;display:grid;gap:14px}.auth-card h1{font-size:30px;margin:8px 0}.auth-card p{margin:0;color:#475569}.auth-card label,.workspace label{display:grid;gap:6px;font-weight:600;font-size:14px}.auth-card input,.auth-card select,.workspace input,.workspace select{padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:white;max-width:100%}.error{background:#fff1f2;color:#9f1239!important;padding:12px;border-radius:8px;overflow-wrap:anywhere}.workspace{min-height:100vh;display:grid;grid-template-columns:250px 1fr}.workspace-nav{background:#fff;border-right:1px solid #e2e8f0;padding:20px;display:flex;flex-direction:column;gap:10px}.workspace-nav .brand{min-width:0;margin-bottom:16px}.workspace-nav .brand img{width:42px}.workspace-nav .brand strong{font-size:18px}.workspace-nav button{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;text-align:left;border-radius:8px;padding:13px;font:inherit;cursor:pointer}.workspace-main{min-width:0;padding:30px}.workspace-top{display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid #e2e8f0;margin-bottom:24px;padding-bottom:16px}.workspace-top h1{font-size:clamp(24px,3vw,36px);margin:0;overflow-wrap:anywhere}.workspace-top p{color:#64748b;margin:6px 0}.inline-form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px}.table-scroll{overflow:auto}.workspace table{width:100%;border-collapse:collapse;background:white}.workspace td,.workspace th{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0}.btn:disabled{opacity:.6;cursor:wait}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f97316;outline-offset:3px}@media(max-width:750px){.workspace{grid-template-columns:1fr}.workspace-nav{flex-direction:row;flex-wrap:wrap;border-right:0}.workspace-nav .brand{flex-basis:100%;margin:0}.workspace-main{padding:18px}.workspace-top{align-items:flex-start;flex-direction:column}}
 
-/* Official horizontal XYChat.com logo, 1536×768. Preserve the supplied image ratio. */
+
+/* Official square XYChat.com transparent PNG; preserve the 1:1 artwork. */
 .brand{min-width:0;flex-shrink:0}
-.brand img,.workspace-nav .brand img{display:block;width:168px;height:auto;aspect-ratio:2/1;object-fit:contain;border-radius:0}
-.site-header .brand{flex-direction:column;align-items:center;gap:0}
+.brand img,.workspace-nav .brand img{display:block;width:96px;height:96px;aspect-ratio:1/1;object-fit:contain;border-radius:0}
+.site-header .brand{align-items:center;gap:8px}
 .brand-tagline{font-size:10px;font-weight:600;color:#475569;white-space:nowrap}
-.site-header{gap:16px}
+.site-header{gap:16px;padding-block:4px}
 .auth-card .brand{justify-content:center}
-.auth-card .brand img{width:min(240px,100%)}
-.workspace-nav .brand img{width:min(180px,100%)}
-.pricing-header .brand img{width:150px}
-.footer-brand{display:inline-block;background:#fff;border-radius:8px;padding:4px}
-.footer-brand img{display:block;width:154px;height:auto;aspect-ratio:2/1}
-@media(max-width:1100px){.brand img{width:142px}.site-header{gap:10px}}
-@media(max-width:760px){.site-header .brand img,.pricing-header .brand img{width:128px}.brand-tagline{font-size:9px}.workspace-nav .brand img{width:142px}.site-header{padding-block:6px}}
-@media(max-width:430px){.site-header .brand img,.pricing-header .brand img{width:116px}}
+.auth-card .brand img{width:min(188px,100%);height:auto}
+.workspace-nav .brand img{width:min(124px,100%);height:auto}
+.pricing-header .brand img{width:92px;height:92px}
+.footer-brand{display:inline-block}
+.footer-brand img{display:block;width:126px;height:auto;aspect-ratio:1/1}
+@media(max-width:1100px){.brand img{width:80px;height:80px}.site-header{gap:10px}.site-header .brand-tagline{display:none}}
+@media(max-width:760px){.site-header .brand img,.pricing-header .brand img{width:72px;height:72px}.workspace-nav .brand img{width:90px}.site-header{padding-block:4px}}
+@media(max-width:430px){.site-header .brand img,.pricing-header .brand img{width:64px;height:64px}}
