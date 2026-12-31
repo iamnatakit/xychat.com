@@ -1,0 +1,16 @@
+{
+  "name": "xychat-monorepo",
+  "private": true,
+  "version": "0.3.0",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @xychat/web dev",
+    "dev:api": "pnpm --filter @xychat/api dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @xychat/api test",
+    "test:integration": "pnpm --filter @xychat/api test:integration",
+    "db:generate": "pnpm --filter @xychat/api db:generate",
+    "db:deploy": "pnpm --filter @xychat/api db:deploy"
+  }
+}

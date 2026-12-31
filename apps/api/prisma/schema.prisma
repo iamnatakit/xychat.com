@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "mysql"
+  url = env("DATABASE_URL")
+}
+enum Role {
+  OWNER
+  ADMIN
+  MEMBER
+  VIEWER
+}
+model Tenant {
+  id String @id @default(cuid())
+  name String @db.VarChar(150)
+  createdAt DateTime @default(now())
+  memberships Membership[]
+  subscriptions Subscription[]
+  audits AuditLog[]
+}
+model User {
+  id String @id @default(cuid())
+  email String @unique @db.VarChar(254)
+  passwordHash String @db.VarChar(255)
+  memberships Membership[]
+  sessions Session[]
+  createdAt DateTime @default(now())
+}
+model Membership {
+  id String @id @default(cuid())
+  tenantId String
+  userId String
+  role Role @default(VIEWER)
+  tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade)
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  sessions Session[]
+  @@unique([tenantId,userId])
+  @@index([userId])
+}
+model Session {
+  id String @id @default(cuid())
+  tokenHash String @unique @db.Char(64)
+  tenantId String
+  userId String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  membership Membership @relation(fields:[tenantId,userId],references:[tenantId,userId],onDelete:Cascade)
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([expiresAt])
+}
+model Subscription {
+  id String @id @default(cuid())
+  tenantId String @unique
+  planCode String
+  cycle String
+  status String @default("trialing")
+  trialEndsAt DateTime
+  tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade)
+  createdAt DateTime @default(now())
+}
+model AuditLog {
+  id String @id @default(cuid())
+  tenantId String
+  actorId String
+  action String @db.VarChar(64)
+  resourceId String?
+  requestId String @db.VarChar(36)
+  createdAt DateTime @default(now())
+  tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Restrict)
+  @@index([tenantId,createdAt])
+}

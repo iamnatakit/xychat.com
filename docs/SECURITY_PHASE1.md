@@ -1,0 +1,9 @@
+# Security design and release gates
+
+- scrypt password hashing with random salt; opaque 256-bit session secret; only SHA-256 token hash in DB. Eight-hour absolute lifetime, session replaced on tenant switch, DB record removed on logout. Production cookie Secure, HttpOnly, SameSite=Lax.
+- Origin equality check for unsafe HTTP methods, Helmet on API, DTO validation rejects additional input fields, no cross-origin browser API access configured. Request ID and no-store for API.
+- RBAC: OWNER reads dashboard/team/audit and adds already registered accounts. ADMIN reads dashboard/team/audit; MEMBER reads dashboard/team; VIEWER reads dashboard only. No cross-tenant platform-admin role in this phase. Tenant membership checked on each request; no client tenantId used for scoped queries; switch requires existing membership.
+- Registration, login, switching and team addition have audit records in transaction; audit list scoped to tenant. API exposes only latest 100. Audit is application append-only, not immutable storage.
+- In-process rate limiting (not distributed; behind proxy may group clients); no email verification, MFA, account recovery, invitation acceptance, audit export, deletion/retention automation, session cleanup job, password breach check or anti-abuse production controls. Trial expiry is displayed, not feature enforcement.
+- Before exposing externally: verify email ownership and invitation flow, add MFA for privileged roles, harden rate limits and correctly configure trusted reverse proxy, rotate sessions on password change, set PDPA consent and data retention procedure, test tenant isolation on MySQL, run security scan and penetration test, approve terms/pricing, configure backup and restore, add CSP and security monitoring. Never commit secrets or use demo credentials in production.
+- Payment and AI provider connections explicitly deferred, no outbound API integrations.
