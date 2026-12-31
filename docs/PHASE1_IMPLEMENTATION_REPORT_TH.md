@@ -1,12 +1,16 @@
-# XYCHAT.COM Enterprise Phase 1 — Implementation Report
+# XYCHAT.APP Enterprise Phase 1 — Implementation Report
 วันที่ 1 มกราคม 2570 | Version 0.3.0 | สถานะ: Core implementation, review candidate; ยังไม่พร้อม Production
 
 ## ตรวจสอบต้นทาง
-- Repository iamnatakit/xychat.com: main SHA ad9cad18b5db16b93e931973fd8c4ddaa77897b0, Initial commit มี README.md เท่านั้น
+- Repository เดิมภายใต้บัญชี iamnatakit (ก่อนเปลี่ยน Branding): main SHA ad9cad18b5db16b93e931973fd8c4ddaa77897b0, Initial commit มี README.md เท่านั้น
 - ตรวจรายการไฟล์ใน ZIP Phase0 v0.1, Starter v0.1 และ Homepage v0.2; ใช้ v0.2 เป็นฐานเพื่อรักษาหน้าแรกและ assets ที่พัฒนาไว้แล้ว
 - Baseline ZIP SHA256: 8ce829381861c856b7d4268b9e1de99aa89ad90775e3be719979181496427868
-- Logo SHA256: 00c08155ccc160f295d691c627b208c1cebb7b11837e54788fca27b18e849f2e ตรงกับไฟล์ JPEG ที่ผู้ใช้ส่ง
+- Logo JPEG ใน Phase 1 baseline SHA256: 00c08155ccc160f295d691c627b208c1cebb7b11837e54788fca27b18e849f2e ตรงกับไฟล์ JPEG ที่ผู้ใช้ส่ง
 - ภาพต้นแบบ 4 ภาพใช้กำหนดธีม สีส้ม/ขาว/น้ำเงินเข้ม, hierarchy, 10 sections, cards, pricing และ responsive layout ไม่เผยแพร่ภาพ mockup ที่มีสถิติลูกค้า/ยอดขายเป็นข้อมูลจริง; ใช้ UI visual เดิมที่ระบุว่าเป็นตัวอย่าง ไม่ได้ทำภาพ mascot 3D ให้เหมือนต้นแบบทุกจุด
+
+## Branding update
+- ชื่อผลิตภัณฑ์ปัจจุบัน XYCHAT.APP; intended public origin https://xychat.app (ยังไม่ได้เปลี่ยน DNS หรือ deploy)
+- Logo ปัจจุบัน `apps/web/public/xychat-logo.png` (1254×1254 RGBA); SHA256: 67f9405657e1cd8f078cc39440cefa12e22b51eebd92c4ddfa2c60580e496eb5
 
 ## สิ่งที่ลง Code
 | รายการ | ผล |

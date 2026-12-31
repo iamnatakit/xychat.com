@@ -1,6 +1,6 @@
-# XYCHAT.COM — Enterprise Phase 1 Core Platform
+# XYCHAT.APP — Enterprise Phase 1 Core Platform
 
-Next.js / NestJS / TypeScript / MySQL 8 / Prisma monorepo. This is pre-production code, not a live product. The source extends the user's v0.2 Homepage ZIP, with the original XYCHAT logo.
+Next.js / NestJS / TypeScript / MySQL 8 / Prisma monorepo. This is pre-production code, not a live product. The source extends the user's v0.2 Homepage ZIP, with the approved transparent 1:1 XYChat.app logo. The intended public URL is https://xychat.app; DNS, hosting and production deployment have not been configured or verified by this change.
 
 ## Local development
 

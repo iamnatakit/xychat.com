@@ -1,6 +1,6 @@
 > Historical v0.2 starter documentation; superseded by Phase 1 README and implementation report.
 
-# XYCHAT.COM Homepage v0.2
+# XYCHAT.APP Homepage v0.2
 
 ## 10 Sections
 1. Hero Banner
@@ -15,7 +15,7 @@
 10. Final CTA
 
 ## Assets
-`apps/web/public/xychat-logo.jpg` is the user-supplied XY CHAT logo. `homepage-reference.png` is a visual reference only.
+`apps/web/public/xychat-logo.jpg` was the historical v0.2 user-supplied logo (retired). Current branding uses `apps/web/public/xychat-logo.png`, the approved transparent XYChat.app image. `homepage-reference.png` is a visual reference only.
 
 ## Scope
 Homepage is functional static UI with interactive pricing and FAQ. Pricing, dashboard and NestJS starter API are preserved. No live AI, authentication, trial signup, payments or customer testimonials are implemented. Sample charts are clearly marked as demos.
