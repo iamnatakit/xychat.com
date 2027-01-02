@@ -24,3 +24,6 @@ Prerequisites: Node.js 24, pnpm 11.25.0, Docker Compose or a dedicated MySQL 8 d
 - No deployment or release automation.
 
 See [implementation report](docs/PHASE1_IMPLEMENTATION_REPORT_TH.md), [security](docs/SECURITY_PHASE1.md), [API](docs/API_PHASE1.md), and [Plesk runbook](docs/DEPLOYMENT_PLESK.md).
+
+## Phase 1.2 security review branch
+On the security-hardening feature branch, workspace access requires verified email, current privacy-notice acknowledgement and MFA for OWNER/ADMIN. Use /security after registration. See [Phase 1.2 API and Plesk prerequisites](docs/API_PHASE1_2.md) and [implementation report](docs/PHASE1_2_IMPLEMENTATION_REPORT_TH.md). Email adapter and policy approval are required before production startup. Mock mode is test-only; no production deployment configured.

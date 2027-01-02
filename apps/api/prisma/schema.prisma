@@ -18,11 +18,17 @@ model Tenant {
   memberships Membership[]
   subscriptions Subscription[]
   audits AuditLog[]
+  invitations TenantInvitation[]
 }
 model User {
   id String @id @default(cuid())
   email String @unique @db.VarChar(254)
   passwordHash String @db.VarChar(255)
+  emailVerifiedAt DateTime?
+  challenges AccountChallenge[]
+  consentRecords ConsentRecord[]
+  mfa MfaCredential?
+  recoveryCodes MfaRecoveryCode[]
   memberships Membership[]
   sessions Session[]
   createdAt DateTime @default(now())
@@ -44,6 +50,8 @@ model Session {
   tenantId String
   userId String
   expiresAt DateTime
+  lastSeenAt DateTime @default(now())
+  mfaVerifiedAt DateTime?
   createdAt DateTime @default(now())
   membership Membership @relation(fields:[tenantId,userId],references:[tenantId,userId],onDelete:Cascade)
   user User @relation(fields:[userId],references:[id],onDelete:Cascade)
@@ -56,6 +64,7 @@ model Subscription {
   cycle String
   status String @default("trialing")
   trialEndsAt DateTime
+  paidThrough DateTime?
   tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade)
   createdAt DateTime @default(now())
 }
@@ -69,4 +78,69 @@ model AuditLog {
   createdAt DateTime @default(now())
   tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Restrict)
   @@index([tenantId,createdAt])
+  @@index([createdAt])
+}
+
+enum ChallengePurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+model AccountChallenge {
+  id String @id @default(cuid())
+  userId String
+  purpose ChallengePurpose
+  tokenHash String @unique @db.Char(64)
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+model MfaCredential {
+  userId String @id
+  secretCipher String @db.VarChar(255)
+  enabledAt DateTime?
+  createdAt DateTime @default(now())
+  lastStep Int @default(-1)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+model MfaRecoveryCode {
+  id String @id @default(cuid())
+  userId String
+  codeHash String @unique @db.Char(64)
+  usedAt DateTime?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+model TenantInvitation {
+  id String @id @default(cuid())
+  tenantId String
+  inviterId String
+  email String @db.VarChar(254)
+  role Role
+  tokenHash String @unique @db.Char(64)
+  expiresAt DateTime
+  acceptedAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  @@index([tenantId, email])
+  @@index([expiresAt])
+}
+model ConsentRecord {
+  id String @id @default(cuid())
+  userId String
+  policyVersion String @db.VarChar(40)
+  purpose String @db.VarChar(32)
+  granted Boolean
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, purpose, policyVersion, createdAt])
+}
+model RateLimitBucket {
+  key String @id @db.Char(64)
+  count Int
+  expiresAt DateTime
+  @@index([expiresAt])
 }

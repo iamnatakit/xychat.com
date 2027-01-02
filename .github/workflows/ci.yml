@@ -43,4 +43,7 @@ jobs:
       - run: pnpm test
       - run: pnpm test:integration
       - run: pnpm build
+      - run: pnpm --filter @xychat/api security:maintenance
+        env:
+          AUDIT_RETENTION_DAYS: 365
       - run: pnpm audit --audit-level high
