@@ -34,7 +34,7 @@ export class BillingController{
   const rows=await this.db.billingOrder.findMany({where:{tenantId:req.identity.tenantId,...(q.after?{id:{lt:q.after}}:{})},include:related,take:50,orderBy:{id:'desc'}});
   return {items:rows.map(o=>publicOrder(o)),next:rows.length===50?rows[49].id:null};
  }
- @Post('quote')
+ @Post('estimate')
  async quote(@Req() req:AuthRequest,@Body() b:QuoteDto){
   const tenantId=req.identity.tenantId,sub=await this.db.subscription.findUnique({where:{tenantId}});
   if(!sub)throw new ConflictException('Subscription missing');

@@ -34,7 +34,7 @@ test('MySQL billing: RBAC, tenant isolation, charge and invoice idempotency, pro
   await post(m,'lifecycle/invitations/join',{token:inv,password,version:POLICY_VERSION,acknowledged:true}).expect(201);
   await get(m,'billing/summary').expect(403);await checkout(m).expect(403);
   await get(a,'billing/summary').expect(200);
-  const trialQuote=(await post(a,'billing/quote',{plan:'starter',cycle:'monthly'}).expect(201)).body;
+  const trialQuote=(await post(a,'billing/estimate',{plan:'starter',cycle:'monthly'}).expect(201)).body;
   assert.equal(trialQuote.price.totalMinor,priceMinor('starter','monthly',true).totalMinor);
   await post(a,'billing/checkout',{plan:'starter',cycle:'monthly',idempotencyKey:key(),totalMinor:1}).expect(400);
   const stable=key();

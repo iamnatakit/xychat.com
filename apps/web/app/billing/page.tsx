@@ -24,7 +24,7 @@ export default function Billing(){
  useEffect(()=>{refresh(true).catch(fail)},[]);
  async function run(fn:()=>Promise<void>){setBusy(true);setError('');setNotice('');try{await fn()}catch(e){fail(e)}finally{setBusy(false)}}
  function choose(p:string,c:string){setPlan(p);setCycle(c);setQuote(null);retry.current=null}
- function getQuote(){void run(async()=>{setQuote(await api<Quote>('billing/quote',{plan,cycle}))})}
+ function getQuote(){void run(async()=>{setQuote(await api<Quote>('billing/estimate',{plan,cycle}))})}
  function create(){void run(async()=>{
   const old=retry.current;if(!old||old.plan!==plan||old.cycle!==cycle)retry.current={plan,cycle,key:crypto.randomUUID()};
   await api<Order>('billing/checkout',{plan,cycle,idempotencyKey:retry.current!.key});retry.current=null;

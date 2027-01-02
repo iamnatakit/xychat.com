@@ -6,7 +6,7 @@ All paths are relative to `/api/v1`. All new billing operations require an activ
 |---|---|---|
 | GET /billing/summary | — | Subscription/effective status, current seat count, plan catalog, promotion flag, pending checkout, explicit sandbox/live/auto-charge flags |
 | GET /billing/history?after=orderId | Optional cursor | Up to 50 tenant-scoped orders, payment and sandbox invoice; next cursor or null |
-| POST /billing/quote | plan, cycle | Authoritative integer-satang quote, proposed term dates, seat and lifecycle eligibility |
+| POST /billing/estimate | plan, cycle | Authoritative integer-satang quote, proposed term dates, seat and lifecycle eligibility |
 | POST /billing/checkout | plan, cycle, idempotencyKey (16–64 URL-safe chars) | Server-computed price snapshot; 30-minute pending order; same key + same inputs returns same order, different inputs conflict |
 | POST /billing/sandbox/settle | id (order), outcome: success or failure | Local simulation ONLY; atomic payment, subscription, audit and invoice on success; failure leaves entitlement unchanged |
 | POST /billing/checkout/cancel | id (order) | Cancel pending checkout, idempotent final cancellation |
