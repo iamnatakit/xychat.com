@@ -21,7 +21,7 @@ app.use((req:Request,res:Response,next:NextFunction)=>{
  next();
  });
  app.use(async (req:Request,res:Response,next:NextFunction)=>{
-  if(req.method==='POST'&&/^\/api\/v1\/(auth|security)(\/|$)/.test(req.path)){
+  if(req.method==='POST'&&/^\/api\/v1\/(auth|security|lifecycle)(\/|$)/.test(req.path)){
    try{await enforceRate(app.get(Database),'sensitive-ip',req.ip||'unknown',80,60)}catch(e){return res.status(e instanceof Error&&'getStatus' in e&&typeof e.getStatus==='function'?e.getStatus():503).json({message:'Request limited or security service unavailable'})}
   }
   next();

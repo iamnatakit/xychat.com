@@ -32,3 +32,13 @@ test('subscription fails closed, including paid-through and unknown plans',()=>{
  assert.equal(subscriptionAllowed({planCode:'starter',status:'active',trialEndsAt:past,paidThrough:future},now),true);
  assert.equal(subscriptionAllowed({planCode:'unknown',status:'trialing',trialEndsAt:future,paidThrough:null},now),false);
 });
+
+const {memberTransition}=require('../dist/lifecycle');
+test('membership lifecycle never changes an owner or directly restores a removed membership',()=>{
+ assert.equal(memberTransition('ACTIVE','SUSPENDED','MEMBER'),true);
+ assert.equal(memberTransition('SUSPENDED','ACTIVE','ADMIN'),true);
+ assert.equal(memberTransition('SUSPENDED','REMOVED','VIEWER'),true);
+ for(const status of ['ACTIVE','SUSPENDED','REMOVED'])assert.equal(memberTransition('ACTIVE',status,'OWNER'),false);
+ assert.equal(memberTransition('REMOVED','ACTIVE','MEMBER'),false);
+ assert.equal(memberTransition('ACTIVE','ACTIVE','MEMBER'),false);
+});

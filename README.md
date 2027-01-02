@@ -27,3 +27,6 @@ See [implementation report](docs/PHASE1_IMPLEMENTATION_REPORT_TH.md), [security]
 
 ## Phase 1.2 security review branch
 On the security-hardening feature branch, workspace access requires verified email, current privacy-notice acknowledgement and MFA for OWNER/ADMIN. Use /security after registration. See [Phase 1.2 API and Plesk prerequisites](docs/API_PHASE1_2.md) and [implementation report](docs/PHASE1_2_IMPLEMENTATION_REPORT_TH.md). Email adapter and policy approval are required before production startup. Mock mode is test-only; no production deployment configured.
+
+## Phase 1.3 tenant and user lifecycle review branch
+Stacked on Phase 1.2; workspace and membership states, owner transfer, invitation-only admission, offboarding, profile and password update, MFA recovery/device rotation, and tenant-scoped session revocation. See [API and state rules](docs/API_PHASE1_3.md) and [implementation report](docs/PHASE1_3_IMPLEMENTATION_REPORT_TH.md). This is not a production release.

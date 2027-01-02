@@ -29,3 +29,15 @@ export class MfaSetupDto { @IsString() @Length(12,128) password!:string }
 export class ConsentDto { @IsIn(['privacy_notice','marketing']) purpose!:string; @IsIn([true,false]) granted!:boolean; @IsString() @Length(1,40) version!:string }
 
 export class IdDto { @IsString() @Length(1,64) id!:string }
+
+export class WorkspaceNameDto { @IsString() @Length(2,150) name!:string }
+export class WorkspaceStatusDto { @IsIn(['ACTIVE','PAUSED']) status!:'ACTIVE'|'PAUSED' }
+export class ProfileDto { @IsString() @Length(1,100) displayName!:string }
+export class MemberRoleDto extends IdDto { @IsIn(['ADMIN','MEMBER','VIEWER']) role!:'ADMIN'|'MEMBER'|'VIEWER' }
+export class MemberStatusDto extends IdDto { @IsIn(['ACTIVE','SUSPENDED','REMOVED']) status!:'ACTIVE'|'SUSPENDED'|'REMOVED' }
+export class StepUpDto extends MfaSetupDto { @IsOptional() @IsString() @Length(6,32) mfaCode?:string }
+export class TransferDto extends StepUpDto { @IsString() @Length(1,64) id!:string }
+export class PasswordChangeDto extends StepUpDto { @IsString() @Length(12,128) newPassword!:string }
+export class JoinDto extends TokenDto { @IsString() @Length(12,128) password!:string; @IsOptional() @IsString() @Length(6,32) mfaCode?:string; @IsString() @Length(1,40) version!:string; @IsIn([true]) acknowledged!:boolean }
+
+export class TeamQueryDto { @IsOptional() @IsIn(['ACTIVE','SUSPENDED','REMOVED']) status?:'ACTIVE'|'SUSPENDED'|'REMOVED'; @IsOptional() @IsString() @Length(1,64) after?:string }
