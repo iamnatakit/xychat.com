@@ -12,6 +12,7 @@ export function readToken(req:Request){const match=req.headers.cookie?.split(';'
 export function cookie(res:Response,token:string,expires:Date){res.cookie(cookieName,token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',expires})}
 export function clearCookie(res:Response){res.clearCookie(cookieName,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/'})}
 export const AllowPending=()=>SetMetadata('allowPending',true);
+export const AllowPaused=()=>SetMetadata('allowPaused',true);
 export const RequirePermission=(permission:string)=>SetMetadata('permission',permission);
 @Injectable()
 export class SessionGuard implements CanActivate{
@@ -19,13 +20,15 @@ export class SessionGuard implements CanActivate{
  async canActivate(ctx:ExecutionContext){
  const req=ctx.switchToHttp().getRequest<AuthRequest>(),token=readToken(req);
  if(!token)throw new UnauthorizedException();
- const session=await this.db.session.findUnique({where:{tokenHash:hashToken(token)},include:{membership:true,user:{include:{mfa:true}}}});
+ const session=await this.db.session.findUnique({where:{tokenHash:hashToken(token)},include:{membership:{include:{tenant:true}},user:{include:{mfa:true}}}});
  const now=new Date(),idle=new Date(now.getTime()-SESSION_IDLE_MS);
- if(!session||session.expiresAt<=now||session.lastSeenAt<=idle)throw new UnauthorizedException();
+ if(!session||session.membership.status!=='ACTIVE'||session.expiresAt<=now||session.lastSeenAt<=idle)throw new UnauthorizedException();
+ const pending=this.reflector.get<boolean>('allowPending',ctx.getHandler());
+ if(session.membership.tenant.status==='PAUSED'&&(session.membership.role!=='OWNER'||!pending&&!this.reflector.get<boolean>('allowPaused',ctx.getHandler())))throw new ForbiddenException('Workspace paused');
  if(session.user.mfa?.enabledAt&&!session.mfaVerifiedAt)throw new UnauthorizedException('MFA required');
  const touched=await this.db.session.updateMany({where:{id:session.id,expiresAt:{gt:now},lastSeenAt:{gt:idle}},data:{lastSeenAt:now}});
  if(touched.count!==1)throw new UnauthorizedException();
- if(!this.reflector.get<boolean>('allowPending',ctx.getHandler())){
+ if(!pending){
   if(!session.user.emailVerifiedAt)throw new ForbiddenException('Email verification required');
   const accepted=await this.db.consentRecord.findFirst({where:{userId:session.userId,purpose:'privacy_notice',policyVersion:POLICY_VERSION},orderBy:[{createdAt:'desc'},{id:'desc'}]});
   if(!accepted?.granted)throw new ForbiddenException('Privacy notice acknowledgement required');

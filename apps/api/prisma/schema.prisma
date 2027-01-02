@@ -11,9 +11,20 @@ enum Role {
   MEMBER
   VIEWER
 }
+enum TenantStatus {
+  ACTIVE
+  PAUSED
+}
+enum MembershipStatus {
+  ACTIVE
+  SUSPENDED
+  REMOVED
+}
 model Tenant {
   id String @id @default(cuid())
   name String @db.VarChar(150)
+  status TenantStatus @default(ACTIVE)
+  updatedAt DateTime @default(now()) @updatedAt
   createdAt DateTime @default(now())
   memberships Membership[]
   subscriptions Subscription[]
@@ -23,6 +34,7 @@ model Tenant {
 model User {
   id String @id @default(cuid())
   email String @unique @db.VarChar(254)
+  displayName String? @db.VarChar(100)
   passwordHash String @db.VarChar(255)
   emailVerifiedAt DateTime?
   challenges AccountChallenge[]
@@ -38,11 +50,15 @@ model Membership {
   tenantId String
   userId String
   role Role @default(VIEWER)
+  status MembershipStatus @default(ACTIVE)
+  joinedAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
   tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade)
   user User @relation(fields:[userId],references:[id],onDelete:Cascade)
   sessions Session[]
   @@unique([tenantId,userId])
   @@index([userId])
+  @@index([tenantId,status])
 }
 model Session {
   id String @id @default(cuid())
@@ -100,6 +116,9 @@ model AccountChallenge {
 model MfaCredential {
   userId String @id
   secretCipher String @db.VarChar(255)
+  pendingCipher String? @db.VarChar(255)
+  pendingExpiresAt DateTime?
+  pendingSessionId String?
   enabledAt DateTime?
   createdAt DateTime @default(now())
   lastStep Int @default(-1)

@@ -59,9 +59,10 @@ export function subscriptionAllowed(s:{status:string;planCode:string;trialEndsAt
  return !!s&&Object.prototype.hasOwnProperty.call(memberLimits,s.planCode)&&((s.status==='trialing'&&s.trialEndsAt>now)||(s.status==='active'&&s.paidThrough!==null&&s.paidThrough>now));
 }
 export async function enforceTeamEntitlement(tx:Prisma.TransactionClient,tenantId:string){
+ if((await tx.tenant.findUnique({where:{id:tenantId},select:{status:true}}))?.status!=='ACTIVE')throw new ForbiddenException('Workspace paused');
  const sub=await tx.subscription.findUnique({where:{tenantId}});
  if(!sub||!subscriptionAllowed(sub))throw new ForbiddenException('Subscription inactive');
- const count=await tx.membership.count({where:{tenantId}});
+ const count=await tx.membership.count({where:{tenantId,status:'ACTIVE'}});
  if(count>=memberLimits[sub.planCode])throw new ForbiddenException('Plan member limit reached');
 }
 // Atomic per-bucket increment; count read within same transaction.
