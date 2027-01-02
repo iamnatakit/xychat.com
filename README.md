@@ -30,3 +30,6 @@ On the security-hardening feature branch, workspace access requires verified ema
 
 ## Phase 1.3 tenant and user lifecycle review branch
 Stacked on Phase 1.2; workspace and membership states, owner transfer, invitation-only admission, offboarding, profile and password update, MFA recovery/device rotation, and tenant-scoped session revocation. See [API and state rules](docs/API_PHASE1_3.md) and [implementation report](docs/PHASE1_3_IMPLEMENTATION_REPORT_TH.md). This is not a production release.
+
+## Phase 1.4 sandbox subscription and billing review branch
+Stacked on Phase 1.3. Owner-only billing, server-priced integer-satang checkout, sandbox success/failure, test invoice, manual renewal/cancellation, payment history and subscription seat enforcement. Sandbox is disabled by default; requires a non-production dedicated *_sandbox or *_test MySQL database and explicit BILLING_SANDBOX_ENABLED=true. No live payment or automatic charge. See [API and policies](docs/API_PHASE1_4.md) and [implementation report](docs/PHASE1_4_IMPLEMENTATION_REPORT_TH.md).

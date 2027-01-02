@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsString, Length, MaxLength, IsOptional } from 'class-validator';
+import { IsEmail, IsIn, IsString, Length, MaxLength, IsOptional, Matches } from 'class-validator';
 export class LoginDto{
  @IsEmail() @MaxLength(254) email!:string;
  @IsString() @Length(12,128) password!:string;
@@ -41,3 +41,7 @@ export class PasswordChangeDto extends StepUpDto { @IsString() @Length(12,128) n
 export class JoinDto extends TokenDto { @IsString() @Length(12,128) password!:string; @IsOptional() @IsString() @Length(6,32) mfaCode?:string; @IsString() @Length(1,40) version!:string; @IsIn([true]) acknowledged!:boolean }
 
 export class TeamQueryDto { @IsOptional() @IsIn(['ACTIVE','SUSPENDED','REMOVED']) status?:'ACTIVE'|'SUSPENDED'|'REMOVED'; @IsOptional() @IsString() @Length(1,64) after?:string }
+
+export class BillingCheckoutDto extends QuoteDto { @IsString() @Length(16,64) @Matches(/^[a-zA-Z0-9_-]+$/) idempotencyKey!:string }
+export class BillingOutcomeDto extends IdDto { @IsIn(['success','failure']) outcome!:'success'|'failure' }
+export class BillingHistoryDto { @IsOptional() @IsString() @Length(1,64) after?:string }

@@ -35,7 +35,7 @@ export class SessionGuard implements CanActivate{
   if(['OWNER','ADMIN'].includes(session.membership.role)&&(!session.user.mfa?.enabledAt||!session.mfaVerifiedAt))throw new ForbiddenException('Privileged MFA enrollment required');
  }
  req.identity={tenantId:session.tenantId,userId:session.userId,role:session.membership.role,sessionId:session.id,expiresAt:session.expiresAt,mfaVerifiedAt:session.mfaVerifiedAt};
- const p=this.reflector.get<string>('permission',ctx.getHandler());if(p&&!allowed(req.identity.role,p))throw new ForbiddenException();
+ const p=this.reflector.getAllAndOverride<string>('permission',[ctx.getHandler(),ctx.getClass()]);if(p&&!allowed(req.identity.role,p))throw new ForbiddenException();
  return true;
  }
 }

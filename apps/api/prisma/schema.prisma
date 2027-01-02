@@ -30,6 +30,7 @@ model Tenant {
   subscriptions Subscription[]
   audits AuditLog[]
   invitations TenantInvitation[]
+  billingOrders BillingOrder[]
 }
 model User {
   id String @id @default(cuid())
@@ -81,6 +82,10 @@ model Subscription {
   status String @default("trialing")
   trialEndsAt DateTime
   paidThrough DateTime?
+  firstPaidAt DateTime?
+  cancelAtPeriodEnd Boolean @default(false)
+  paymentMode String? @db.VarChar(16)
+  updatedAt DateTime @default(now()) @updatedAt
   tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade)
   createdAt DateTime @default(now())
 }
@@ -162,4 +167,59 @@ model RateLimitBucket {
   count Int
   expiresAt DateTime
   @@index([expiresAt])
+}
+
+enum BillingOrderStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELED
+  EXPIRED
+}
+model BillingOrder {
+  id String @id @default(cuid())
+  tenantId String
+  createdBy String
+  idempotencyKey String @db.VarChar(64)
+  planCode String @db.VarChar(32)
+  cycle String @db.VarChar(16)
+  currency String @default("THB") @db.Char(3)
+  subtotalMinor Int
+  discountRate Int
+  discountMinor Int
+  beforeVatMinor Int
+  vatMinor Int
+  totalMinor Int
+  status BillingOrderStatus @default(PENDING)
+  provider String @default("SANDBOX") @db.VarChar(16)
+  expiresAt DateTime
+  paidAt DateTime?
+  periodStart DateTime?
+  periodEnd DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade)
+  payment BillingPayment?
+  invoice BillingInvoice?
+  @@unique([tenantId,idempotencyKey])
+  @@index([tenantId,status,expiresAt])
+  @@index([tenantId,createdAt,id])
+}
+model BillingPayment {
+  id String @id @default(cuid())
+  orderId String @unique
+  provider String @db.VarChar(16)
+  providerReference String @unique @db.VarChar(80)
+  outcome String @db.VarChar(16)
+  amountMinor Int
+  currency String @db.Char(3)
+  createdAt DateTime @default(now())
+  order BillingOrder @relation(fields:[orderId],references:[id],onDelete:Cascade)
+}
+model BillingInvoice {
+  id String @id @default(cuid())
+  orderId String @unique
+  number String @unique @db.VarChar(80)
+  issuedAt DateTime @default(now())
+  order BillingOrder @relation(fields:[orderId],references:[id],onDelete:Cascade)
 }

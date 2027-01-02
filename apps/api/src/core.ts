@@ -13,6 +13,6 @@ export async function verifyPassword(password:string,hash:string){const [salt,ke
 export const hashToken=(token:string)=>createHash('sha256').update(token).digest('hex');
 export const newToken=()=>randomBytes(32).toString('hex');
 export type CoreRole='OWNER'|'ADMIN'|'MEMBER'|'VIEWER';
-export const permissions={OWNER:['dashboard:read','team:read','team:write','audit:read'],ADMIN:['dashboard:read','team:read','audit:read'],MEMBER:['dashboard:read','team:read'],VIEWER:['dashboard:read']} as const;
+export const permissions={OWNER:['dashboard:read','team:read','team:write','audit:read','billing:manage'],ADMIN:['dashboard:read','team:read','audit:read'],MEMBER:['dashboard:read','team:read'],VIEWER:['dashboard:read']} as const;
 export function allowed(role:CoreRole,permission:string){return (permissions[role] as readonly string[]).includes(permission)}
 export function trialStatus(status:string,ends:Date,now=new Date()){return status==='trialing'&&ends<=now?'expired':status}

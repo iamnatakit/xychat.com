@@ -1,0 +1,103 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+if(!process.env.DATABASE_URL||!new URL(process.env.DATABASE_URL).pathname.endsWith('_test'))throw new Error('Dedicated *_test MySQL database required');
+process.env.NODE_ENV='test';process.env.MAIL_MODE='mock';process.env.MFA_ENCRYPTION_KEY='cd'.repeat(32);
+process.env.BILLING_SANDBOX_ENABLED='true';process.env.TRUST_PROXY_HOPS='1';
+require('reflect-metadata');
+const {NestFactory}=require('@nestjs/core'),request=require('supertest');
+const {AppModule}=require('../dist/module'),{configure}=require('../dist/main'),{Database}=require('../dist/db');
+const {totp,decryptSecret,POLICY_VERSION}=require('../dist/hardening');
+const {priceMinor}=require('../dist/billing-policy');
+test('MySQL billing: RBAC, tenant isolation, charge and invoice idempotency, promo, expiry, renewal, capacity, sandbox fail-closed',async()=>{
+ const app=await NestFactory.create(AppModule,{logger:false});configure(app);await app.init();
+ const db=app.get(Database),server=app.getHttpServer(),origin=process.env.WEB_ORIGIN||'http://localhost:3000';
+ const a=request.agent(server),b=request.agent(server),m=request.agent(server);
+ const ips=new Map([[a,'192.0.2.70'],[b,'192.0.2.71'],[m,'192.0.2.72']]);
+ const post=(agent,path,data)=>agent.post('/api/v1/'+path).set('Origin',origin).set('X-Forwarded-For',ips.get(agent)).send(data);
+ const get=(agent,path)=>agent.get('/api/v1/'+path).set('X-Forwarded-For',ips.get(agent));
+ const uniq='billing-'+Date.now()+'-'+Math.random().toString(36).slice(2),emails=['a','b','m'].map(x=>x+'-'+uniq+'@example.test'),password='billing-test-pass-123',tenants=[];
+ let i=0;const key=()=>('bill-'+uniq+'-'+(++i)).slice(0,64);
+ const checkout=(agent,plan='starter',cycle='monthly',idempotencyKey=key())=>post(agent,'billing/checkout',{plan,cycle,idempotencyKey});
+ const settle=(agent,id,outcome='success')=>post(agent,'billing/sandbox/settle',{id,outcome});
+ try{
+  for(const [j,agent] of [a,b].entries()){
+   await post(agent,'auth/register',{email:emails[j],password,tenantName:'Billing '+uniq+j,plan:'starter',cycle:'monthly'}).expect(201);
+   const t=(await post(agent,'security/email/request',{}).expect(201)).body.testToken;await post(agent,'security/email/confirm',{token:t}).expect(201);
+   await post(agent,'security/consent',{purpose:'privacy_notice',version:POLICY_VERSION,granted:true}).expect(201);
+   await post(agent,'security/mfa/setup',{password}).expect(201);
+   const u=await db.user.findUnique({where:{email:emails[j]},include:{mfa:true}});
+   await post(agent,'security/mfa/confirm',{code:totp(decryptSecret(u.mfa.secretCipher),Math.floor(Date.now()/30000))}).expect(201);
+   tenants.push((await get(agent,'auth/me').expect(200)).body.tenantId);
+  }
+  const [ta,tb]=tenants;
+  const inv=(await post(a,'security/invitations',{email:emails[2],role:'MEMBER'}).expect(201)).body.testToken;
+  await post(m,'lifecycle/invitations/join',{token:inv,password,version:POLICY_VERSION,acknowledged:true}).expect(201);
+  await get(m,'billing/summary').expect(403);await checkout(m).expect(403);
+  await get(a,'billing/summary').expect(200);
+  const trialQuote=(await post(a,'billing/quote',{plan:'starter',cycle:'monthly'}).expect(201)).body;
+  assert.equal(trialQuote.price.totalMinor,priceMinor('starter','monthly',true).totalMinor);
+  await post(a,'billing/checkout',{plan:'starter',cycle:'monthly',idempotencyKey:key(),totalMinor:1}).expect(400);
+  const stable=key();
+  const concurrent=await Promise.all([checkout(a,'starter','monthly',stable),checkout(a,'starter','monthly',stable)]);
+  assert.ok(concurrent.every(r=>r.status===201));assert.equal(concurrent[0].body.id,concurrent[1].body.id);
+  const first=concurrent[0].body;
+  await checkout(a,'growth','monthly',stable).expect(409);await checkout(a).expect(409);
+  await settle(b,first.id).expect(400);await post(b,'billing/checkout/cancel',{id:first.id}).expect(400);
+  assert.equal((await get(b,'billing/history').expect(200)).body.items.length,0);
+  const failed=(await settle(a,first.id,'failure').expect(201)).body;assert.equal(failed.status,'FAILED');assert.equal(failed.invoice,null);
+  await settle(a,first.id,'failure').expect(201);await settle(a,first.id).expect(409);
+  assert.equal((await db.subscription.findUnique({where:{tenantId:ta}})).status,'trialing');
+  const pending=(await checkout(a).expect(201)).body;
+  assert.equal((await post(a,'billing/checkout/cancel',{id:pending.id}).expect(201)).body.status,'CANCELED');await settle(a,pending.id).expect(409);
+  const exp=(await checkout(a).expect(201)).body;
+  await db.billingOrder.update({where:{id:exp.id},data:{expiresAt:new Date(Date.now()-1)}});
+  await settle(a,exp.id).expect(409);
+  const order=(await checkout(a,'growth','monthly').expect(201)).body;
+  const paidResponses=await Promise.all([settle(a,order.id),settle(a,order.id)]);
+  assert.ok(paidResponses.every(r=>r.status===201));const paid=paidResponses[0].body;
+  assert.equal(paid.status,'PAID');assert.equal(paid.invoice.number,paidResponses[1].body.invoice.number);
+  assert.equal(await db.billingPayment.count({where:{orderId:order.id}}),1);assert.equal(await db.billingInvoice.count({where:{orderId:order.id}}),1);
+  assert.equal(paid.totalMinor,priceMinor('growth','monthly',true).totalMinor);
+  const sub=await db.subscription.findUnique({where:{tenantId:ta}});assert.equal(sub.status,'active');assert.equal(sub.planCode,'growth');assert.equal(sub.paymentMode,'sandbox');assert.ok(sub.firstPaidAt);
+  assert.equal((await get(a,'security/entitlements').expect(200)).body.memberLimit,10);
+  assert.equal((await db.subscription.findUnique({where:{tenantId:tb}})).status,'trialing');
+  // Active plan change is not prorated; renewal is only allowed in the final 30 days.
+  await checkout(a,'starter','monthly').expect(403);
+  await db.subscription.update({where:{tenantId:ta},data:{paidThrough:new Date(Date.now()+31*86400000)}});
+  await checkout(a,'growth','monthly').expect(403);
+  const end=new Date(Date.now()+5*86400000);await db.subscription.update({where:{tenantId:ta},data:{paidThrough:end}});
+  const renewal=(await checkout(a,'growth','monthly').expect(201)).body;assert.equal(renewal.discountRate,0);
+  await post(a,'billing/subscription/cancel',{}).expect(201);
+  await settle(a,renewal.id).expect(409);await checkout(a,'growth','monthly').expect(403);
+  assert.equal((await get(a,'security/entitlements').expect(200)).body.active,true);
+  await post(a,'billing/subscription/resume',{}).expect(201);
+  const retry=(await checkout(a,'growth','monthly').expect(201)).body;
+  const renewed=(await settle(a,retry.id).expect(201)).body;assert.equal(renewed.periodStart,end.toISOString());assert.equal(renewed.discountRate,0);
+  // Force expired term in isolated test database and verify access/seat enforcement and no promo replay.
+  await db.subscription.update({where:{tenantId:ta},data:{paidThrough:new Date(Date.now()-1)}});
+  assert.equal((await get(a,'billing/summary').expect(200)).body.subscription.status,'expired');
+  assert.equal((await get(a,'security/entitlements').expect(200)).body.active,false);
+  await post(a,'security/invitations',{email:'expired-'+uniq+'@example.test',role:'VIEWER'}).expect(403);
+  const downgrade=(await checkout(a,'starter','annual').expect(201)).body;assert.equal(downgrade.discountRate,0);
+  // Model a seat increase between checkout and settlement (direct fixture, not an application bypass).
+  const fusers=await Promise.all([0,1].map(n=>db.user.create({data:{email:'fixture-'+n+'-'+uniq+'@example.test',passwordHash:'fixture-only'}})));
+  emails.push(...fusers.map(u=>u.email));
+  await db.membership.createMany({data:fusers.map(u=>({tenantId:ta,userId:u.id,role:'MEMBER'}))});
+  await settle(a,downgrade.id).expect(403);
+  await db.membership.updateMany({where:{tenantId:ta,userId:{in:fusers.map(u=>u.id)}},data:{status:'SUSPENDED'}});
+  await settle(a,downgrade.id).expect(201);
+  const list=(await get(a,'billing/history').expect(200)).body.items;
+  assert.ok(list.every(x=>x.tenantId===ta));assert.ok(list.some(x=>x.id===exp.id&&x.status==='EXPIRED'));
+  assert.ok((await get(a,'audit-logs').expect(200)).body.some(x=>x.action==='billing.payment.sandbox.paid'));
+  process.env.BILLING_SANDBOX_ENABLED='false';
+  await checkout(a,'starter','annual').expect(503);
+  assert.equal((await get(a,'security/entitlements').expect(200)).body.active,false);
+ }finally{
+  process.env.BILLING_SANDBOX_ENABLED='true';
+  const users=await db.user.findMany({where:{email:{in:emails}},select:{id:true}}),ids=users.map(u=>u.id);
+  const owned=await db.membership.findMany({where:{userId:{in:ids},role:'OWNER'},select:{tenantId:true}});
+  const tids=[...new Set([...tenants,...owned.map(x=>x.tenantId)])];
+  await db.auditLog.deleteMany({where:{tenantId:{in:tids}}});await db.session.deleteMany({where:{userId:{in:ids}}});
+  await db.tenant.deleteMany({where:{id:{in:tids}}});await db.user.deleteMany({where:{id:{in:ids}}});await app.close();
+ }
+});

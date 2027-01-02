@@ -42,3 +42,37 @@ test('membership lifecycle never changes an owner or directly restores a removed
  assert.equal(memberTransition('REMOVED','ACTIVE','MEMBER'),false);
  assert.equal(memberTransition('ACTIVE','ACTIVE','MEMBER'),false);
 });
+
+const {sandboxEnabled,priceMinor,termEnd,firstPaidTerm,purchaseTerms,effectiveStatus}=require('../dist/billing-policy');
+test('billing amounts use exact satang, first-paid discount only, all plan cycles',()=>{
+ for(const p of plans)for(const cycle of ['monthly','annual']){
+  const a=priceMinor(p.code,cycle,true),b=priceMinor(p.code,cycle,false),q=quote(p.code,cycle);
+  assert.equal(a.totalMinor,Math.round(q.total*100));assert.equal(a.discountRate,cycle==='monthly'?20:30);
+  assert.equal(b.discountRate,0);assert.equal(b.totalMinor,b.subtotalMinor+Math.round(b.subtotalMinor*7/100));
+ }
+ assert.throws(()=>priceMinor('invalid','monthly',true));assert.throws(()=>priceMinor('starter','weekly',true));
+});
+test('billing term calendar boundaries and renewal policy',()=>{
+ assert.equal(termEnd(new Date('2028-01-31T12:00:00Z'),'monthly').toISOString(),'2028-02-29T12:00:00.000Z');
+ assert.equal(termEnd(new Date('2028-02-29T12:00:00Z'),'annual').toISOString(),'2029-02-28T12:00:00.000Z');
+ const now=new Date('2027-01-01T00:00:00Z'),sub={planCode:'starter',cycle:'monthly',status:'active',trialEndsAt:now,paidThrough:new Date('2027-01-20T00:00:00Z'),firstPaidAt:now,cancelAtPeriodEnd:false};
+ assert.equal(firstPaidTerm(sub),false);assert.equal(purchaseTerms(sub,'starter','monthly',now).start.toISOString(),sub.paidThrough.toISOString());
+ assert.equal(purchaseTerms(sub,'growth','monthly',now).allowed,false);
+ assert.equal(purchaseTerms({...sub,cancelAtPeriodEnd:true},'starter','monthly',now).allowed,false);
+ assert.equal(purchaseTerms({...sub,paidThrough:new Date('2027-03-01')},'starter','monthly',now).allowed,false);
+ assert.equal(effectiveStatus({...sub,paidThrough:now},now),'expired');
+ assert.equal(purchaseTerms({...sub,paidThrough:now},'growth','annual',now).allowed,true);
+ assert.equal(firstPaidTerm({...sub,status:'trialing',paidThrough:null,firstPaidAt:null}),true);
+ assert.equal(firstPaidTerm({...sub,firstPaidAt:null}),false);
+});
+test('sandbox is explicit, non-production, and isolated; billing RBAC owner only',()=>{
+ const base={NODE_ENV:'test',BILLING_SANDBOX_ENABLED:'true',DATABASE_URL:'mysql://user:pass@localhost/xychat_test'};
+ assert.equal(sandboxEnabled(base),true);assert.equal(sandboxEnabled({...base,DATABASE_URL:'mysql://user:pass@localhost/xychat_sandbox'}),true);
+ assert.equal(sandboxEnabled({...base,NODE_ENV:'production'}),false);assert.equal(sandboxEnabled({...base,DATABASE_URL:'mysql://user:pass@localhost/xychat'}),false);
+ assert.equal(sandboxEnabled({...base,BILLING_SANDBOX_ENABLED:'false'}),false);
+ assert.equal(allowed('OWNER','billing:manage'),true);
+ for(const role of ['ADMIN','MEMBER','VIEWER'])assert.equal(allowed(role,'billing:manage'),false);
+ const saved=process.env.BILLING_SANDBOX_ENABLED;process.env.BILLING_SANDBOX_ENABLED='false';
+ try{assert.equal(subscriptionAllowed({status:'active',planCode:'starter',trialEndsAt:new Date(0),paidThrough:new Date(Date.now()+86400000),paymentMode:'sandbox'}),false)}
+ finally{if(saved===undefined)delete process.env.BILLING_SANDBOX_ENABLED;else process.env.BILLING_SANDBOX_ENABLED=saved}
+});

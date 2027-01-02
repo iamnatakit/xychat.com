@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEq
 import { ForbiddenException, HttpException, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { hashToken, newToken } from './core';
+import { sandboxEnabled } from './billing-policy';
 
 export const POLICY_VERSION=process.env.SECURITY_POLICY_VERSION||'2027-01-draft-v1';
 export const POLICY_NOTICE=process.env.SECURITY_POLICY_NOTICE||'XYCHAT.APP stores account, workspace, session and security audit data to provide and protect the service. Optional marketing consent is separate and may be withdrawn. Draft notice: controller contact, retention, legal basis, rights and transfer details must be approved before public release.';
@@ -55,8 +56,8 @@ export async function verifyMfa(tx:Prisma.TransactionClient,userId:string,code:s
 export async function lockUser(tx:Prisma.TransactionClient,id:string){await tx.$queryRaw`SELECT id FROM User WHERE id=${id} FOR UPDATE`}
 export async function lockTenant(tx:Prisma.TransactionClient,id:string){await tx.$queryRaw`SELECT id FROM Tenant WHERE id=${id} FOR UPDATE`}
 export const memberLimits:Readonly<Record<string,number>>={starter:3,growth:10,business:30,enterprise:100};
-export function subscriptionAllowed(s:{status:string;planCode:string;trialEndsAt:Date;paidThrough:Date|null}|null,now=new Date()){
- return !!s&&Object.prototype.hasOwnProperty.call(memberLimits,s.planCode)&&((s.status==='trialing'&&s.trialEndsAt>now)||(s.status==='active'&&s.paidThrough!==null&&s.paidThrough>now));
+export function subscriptionAllowed(s:{status:string;planCode:string;trialEndsAt:Date;paidThrough:Date|null;paymentMode?:string|null;cycle?:string}|null,now=new Date()){
+ return !!s&&!(s.paymentMode==='sandbox'&&!sandboxEnabled())&&(!s.cycle||['monthly','annual'].includes(s.cycle))&&Object.prototype.hasOwnProperty.call(memberLimits,s.planCode)&&((s.status==='trialing'&&s.trialEndsAt>now)||(s.status==='active'&&s.paidThrough!==null&&s.paidThrough>now));
 }
 export async function enforceTeamEntitlement(tx:Prisma.TransactionClient,tenantId:string){
  if((await tx.tenant.findUnique({where:{id:tenantId},select:{status:true}}))?.status!=='ACTIVE')throw new ForbiddenException('Workspace paused');
