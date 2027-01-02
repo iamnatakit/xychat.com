@@ -1,7 +1,7 @@
 name: Phase 1 CI
 on:
   pull_request:
-    branches: [main, 'feature/phase-1.2-security-hardening']
+    branches: [main, 'feature/phase-1.2-security-hardening', 'feature/phase-1.3-tenant-user-lifecycle']
   push:
     branches: ['feature/**', develop, main]
 permissions:

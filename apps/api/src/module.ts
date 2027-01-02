@@ -8,6 +8,8 @@ import { plans,modules,quote,hashPassword,verifyPassword,newToken,hashToken,tria
 import { LoginDto, RegisterDto, QuoteDto, SwitchDto, MemberDto, TeamQueryDto } from './dto';
 import { AuthRequest, AllowPending, AllowPaused, SessionGuard, RequirePermission, cookie, clearCookie } from './security';
 import { LifecycleController } from './lifecycle-controller';
+import { BillingController } from './billing-controller';
+import { effectiveStatus } from './billing-policy';
 import { SecurityController } from './security-controller';
 import { enforceRate, lockUser, lockTenant, verifyMfa, SESSION_MAX_MS } from './hardening';
 import { issue, audit, sessionExpiry } from './session-service';
@@ -92,7 +94,7 @@ class WorkspaceController{
  @Get('dashboard/overview') @AllowPaused() @RequirePermission('dashboard:read') async dashboard(@Req() req:AuthRequest){
  const {tenantId}=req.identity;
  const [tenant,memberCount,subscription]=await Promise.all([this.db.tenant.findUniqueOrThrow({where:{id:tenantId},select:{name:true,createdAt:true,status:true}}),this.db.membership.count({where:{tenantId,status:'ACTIVE'}}),this.db.subscription.findUnique({where:{tenantId}})]);
- return {tenant,memberCount,subscription:subscription?{planCode:subscription.planCode,cycle:subscription.cycle,trialEndsAt:subscription.trialEndsAt,status:trialStatus(subscription.status,subscription.trialEndsAt)}:null};
+ return {tenant,memberCount,subscription:subscription?{planCode:subscription.planCode,cycle:subscription.cycle,trialEndsAt:subscription.trialEndsAt,status:effectiveStatus(subscription),paidThrough:subscription.paidThrough}:null};
  }
  @Get('teams') @RequirePermission('team:read') async teams(@Req() req:AuthRequest,@Query() q:TeamQueryDto){
  const owner=req.identity.role==='OWNER';
@@ -102,5 +104,5 @@ class WorkspaceController{
  @Post('teams') @RequirePermission('team:write') add(@Body() _b:MemberDto){throw new ForbiddenException('Use tenant invitation and acceptance flow')}
  @Get('audit-logs') @RequirePermission('audit:read') async logs(@Req() req:AuthRequest){return this.db.auditLog.findMany({where:{tenantId:req.identity.tenantId},take:100,orderBy:{createdAt:'desc'}})}
 }
-@Module({imports:[ThrottlerModule.forRoot([{ttl:60000,limit:120}])],controllers:[PublicController,AuthController,WorkspaceController,SecurityController,LifecycleController],providers:[Database,SessionGuard,{provide:APP_GUARD,useClass:ThrottlerGuard}]})
+@Module({imports:[ThrottlerModule.forRoot([{ttl:60000,limit:120}])],controllers:[PublicController,AuthController,WorkspaceController,SecurityController,LifecycleController,BillingController],providers:[Database,SessionGuard,{provide:APP_GUARD,useClass:ThrottlerGuard}]})
 export class AppModule{}
