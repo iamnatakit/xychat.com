@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "pnpm build && node --test test/unit.test.cjs",
     "test:integration": "pnpm build && node --test test/integration.test.cjs",
-    "db:deploy": "prisma migrate deploy"
+    "db:deploy": "prisma migrate deploy",
+    "security:maintenance": "node dist/maintenance.js"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.0",
